@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>Tracking Job</title>
+  <style>
+    :root{--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--primary:#10b981;--blue:#2563eb;--text:#0f172a;--muted:#64748b}
+    *{box-sizing:border-box;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+    body{background:linear-gradient(180deg,#1d4ed8 0%,#2563eb 175px,#f1f5f9 175px,#f1f5f9 100%);color:var(--text);margin:0;min-height:100vh}
+    .topbar{color:#fff;padding:16px 18px 8px;display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:0 auto}
+    .topbar b{font-size:19px;display:flex;align-items:center;gap:8px}
+    .container{max-width:520px;margin:0 auto;padding:10px 14px 32px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px -6px rgba(15,23,42,.08)}
+    .tabs{display:grid;grid-template-columns:repeat(5,1fr);background:#e2e8f0;padding:4px;border-radius:14px;margin-bottom:14px;gap:4px}
+    .tab{padding:8px 3px;text-align:center;font-size:11px;line-height:1.2;font-weight:600;color:#475569;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+    .tab.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(37,99,235,.15)}
+    input,select,textarea{width:100%;background:#f8fafc;border:1.5px solid #cbd5e1;color:#0f172a;padding:11px 12px;border-radius:12px;margin-bottom:10px;font-size:13px;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--blue);background:#fff}
+    button{width:100%;padding:12px;border:none;border-radius:12px;font-weight:700;cursor:pointer;font-size:13px;transition:.2s}
+    button:active{transform:scale(.98)}
+    button:disabled{opacity:.4!important;filter:grayscale(45%);pointer-events:none;cursor:not-allowed;box-shadow:none!important}
+    .btn-google{background:#fff;color:#1e293b;border:1.5px solid #cbd5e1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;padding:13px}
+    .btn-p{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 4px 12px rgba(16,185,129,.25)}
+    .btn-purple{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-radius:99px;padding:13px;font-size:14px}
+    .btn-b{background:var(--blue);color:#fff}
+    .btn-d{background:#ef4444;color:#fff}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+    .stat{background:#eff6ff;border:1px solid #bfdbfe;padding:10px 6px;border-radius:12px;text-align:center;font-size:11px;color:#1e40af}
+    .log{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;height:185px;overflow-y:auto;font-family:monospace;font-size:11px;color:#38bdf8;line-height:1.55}
+    .f-sec{border-bottom:1px solid #e2e8f0;padding-bottom:14px;margin-bottom:14px}
+    .f-title{font-weight:700;font-size:13px;color:#1e293b;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+    .more-link{color:var(--blue);font-size:12px;font-weight:700;cursor:pointer}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{padding:7px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12px;color:#334155;background:#fff;cursor:pointer;user-select:none}
+    .chip.on{background:#eff6ff;border-color:#2563eb;color:#1d4ed8;font-weight:700}
+    .chip.bad{background:#fef2f2;border-color:#ef4444;color:#dc2626;font-weight:700}
+    input[type=range]{padding:0;accent-color:#2563eb;background:transparent;border:none}
+    .modal{display:none;position:fixed;inset:0;background:#f8fafc;z-index:50;flex-direction:column}
+    .modal-head{padding:14px 16px;background:#2563eb;color:#fff;display:flex;align-items:center;gap:12px}
+    .modal-head input{background:#fff;border:none;color:#0f172a;margin:0}
+    .modal-body{flex:1;overflow-y:auto;padding:16px}
+    .modal-foot{padding:14px 16px;background:#fff;border-top:1px solid #e2e8f0}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <b><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="7" fill="#fff" fill-opacity=".2"/><path d="M9 7V6a3 3 0 0 1 6 0v1h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3zm2 0h2V6a1 1 0 0 0-2 0v1z" fill="#fff"/></svg>Tracking Job</b>
+    <button type="button" id="btnLogout" class="btn-d" style="display:none;width:auto;padding:7px 14px;font-size:12px" onclick="logout()">Keluar</button>
+  </div>
+  <div class="container">
+    <div id="loginView" class="card" style="text-align:center;padding:30px 20px;margin-top:20px">
+      <div style="width:64px;height:64px;border-radius:18px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:28px;font-weight:800">TJ</div>
+      <h2 style="margin:0 0 6px;font-size:20px">Masuk ke Tracking Job</h2>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 20px;line-height:1.5">Agen AI otomatis mencari lowongan aman, memilih CV yang tepat, mengirim lamaran via Email, WhatsApp, dan portal kerja.</p>
+      <button type="button" class="btn-google" onclick="loginGoogle()">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Masuk dengan Google
+      </button>
+      <div style="margin:14px 0;font-size:11px;color:#94a3b8;font-weight:700">— ATAU MASUK LANGSUNG —</div>
+      <input type="text" id="inpLocalName" placeholder="Nama Lengkap Pelamar">
+      <input type="email" id="inpLocalEmail" placeholder="Alamat Email Anda (contoh: nama@gmail.com)">
+      <button type="button" class="btn-b" onclick="localLogin()">Masuk ke Aplikasi</button>
+    </div>
+    <div id="dashView" style="display:none">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:12px">
+          <img id="uPic" src="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #bfdbfe;background:#eff6ff">
+          <div style="overflow:hidden">
+            <b id="uName" style="font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pengguna</b>
+            <div id="uEmail" style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">email@gmail.com</div>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="stat">Gmail<br><b style="color:#10b981;font-size:13px">Aktif</b></div>
+          <div class="stat">CV<br><b id="cvStat" style="color:#ef4444;font-size:13px">Belum</b></div>
+          <div class="stat">Selesai<br><b id="sentStat" style="color:#2563eb;font-size:13px">0</b></div>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="tab('t1',this)">Agen AI</div>
+        <div class="tab" onclick="tab('tAkun',this)">Aplikasi Tertaut</div>
+        <div class="tab" onclick="tab('tFilter',this)">Filter</div>
+        <div class="tab" onclick="tab('t2',this)">CV</div>
+        <div class="tab" onclick="tab('t3',this)">Riwayat</div>
+      </div>
+      <div id="t1" class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <b style="font-size:15px">Kontrol Agen AI</b>
+          <span id="aiBadge" style="font-size:11px;padding:4px 10px;border-radius:99px;background:#f1f5f9;color:#64748b;font-weight:700">Siaga</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Target: <b id="lblTargetSummary" style="color:var(--text)">Semua Bidang • Malang</b></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
+          <button type="button" id="btnStartBot" class="btn-p" style="flex:1" onclick="updateBotButtons(true);bot('start')">Mulai Melamar</button>
+          <button type="button" id="btnStopBot" class="btn-d" title="Jeda" style="width:44px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0" onclick="updateBotButtons(false);bot('stop')" disabled>⏸</button>
+        </div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#334155">Aktivitas Pencarian & Lamaran Real-Time:</div>
+        <div class="log" id="logBox">[Siap] Tekan "Mulai Melamar" untuk memindai 14 platform + Jooble & Career-Ops...</div>
+        <div id="teamAiBox" style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0">
+          <b style="font-size:14px;display:block;margin-bottom:4px">Jooble API + Career-Ops + Tim Gemini & Multi-AI</b>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Jooble mencari loker resmi, Career-Ops menilai skor ATS (1-10), lalu Gemini & Multi-AI memilih CV dan menulis surat lamaran:</div>
+          <input type="text" id="inpJoobleKey" value="" placeholder="Jooble API Key">
+          <select id="selCareerOpsMin" style="background:#f8fafc">
+            <option value="6">Career-Ops ATS: Minimal Skor 6/10 (Seimbang)</option>
+            <option value="7">Career-Ops ATS: Minimal Skor 7/10 (Ketat)</option>
+            <option value="5">Career-Ops ATS: Minimal Skor 5/10 (Agresif)</option>
+          </select>
+          <input type="password" id="inpOrKey" value="" placeholder="Kunci OpenRouter">
+          <input type="password" id="inpGeminiKey" value="" placeholder="Gemini API Key">
+          <input type="password" id="inpClaudeKey" placeholder="Opsional: Claude API Key (sk-ant-...)">
+          <select id="roleFraudCv" style="background:#f8fafc"><option value="gemini">Career-Ops ATS & Pilih CV #1-#4: Gemini AI</option><option value="claude">Career-Ops ATS & Pilih CV #1-#4: Claude / Multi-AI</option></select>
+          <select id="roleLetter" style="background:#f8fafc"><option value="claude">Penulis Surat Lamaran ATS: Claude / Multi-AI</option><option value="gemini">Penulis Surat Lamaran ATS: Gemini AI</option></select>
+          <select id="roleCheck" style="background:#f8fafc"><option value="both">Verifikasi Akhir: Gabungan Silang 2 AI</option><option value="single">Verifikasi Akhir: 1 AI Saja</option></select>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-b" onclick="saveAiConfig()">Simpan Pengaturan</button>
+            <button type="button" class="btn-p" onclick="testDualAi()">Tes Jooble & AI</button>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0">
+          <b style="font-size:14px;display:block;margin-bottom:4px">Tim Agen AI: Gemini & Claude AI</b>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.4">
+            <b>Gemini</b> menganalisis CV, karakter & anti-penipuan; <b>Claude AI</b> menulis surat lamaran khusus tiap perusahaan.
+          </div>
+          <select id="selAiMode" style="background:#f8fafc">
+            <option value="dual">Mode Kolaborasi: Gemini + Claude AI</option>
+            <option value="gemini">Mode Gemini AI Saja</option>
+            <option value="claude">Mode Claude AI Saja</option>
+          </select>
+          <input type="password" id="inpGeminiKey" placeholder="Gemini API Key (AIza... dari Google AI Studio)">
+          <input type="password" id="inpClaudeKey" placeholder="Claude API Key (sk-ant-... dari Anthropic Console)">
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-b" onclick="saveAiConfig()">Simpan Agen AI</button>
+            <button type="button" class="btn-p" onclick="testDualAi()">Tes Gemini & Claude</button>
+          </div>
+        </div>
+      </div>
+      <div id="tAkun" class="card" style="display:none">
+        <div style="margin-bottom:12px">
+          <b style="font-size:15px">Aplikasi Tertaut</b>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px">Hubungkan WhatsApp dan akun aplikasi pencari kerja yang sudah terdaftar.</div>
+        </div>
+        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;padding:14px;margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="20" fill="#25d366"/><path d="M20 9.5a10.4 10.4 0 0 0-9.1 15.5L9.5 30.5l5.7-1.5A10.5 10.5 0 1 0 20 9.5zm5.2 14.5c-.2.6-1.3 1.2-1.8 1.3-.5.1-1.1.1-1.8-.1-3-1.3-4.9-4.3-5.1-4.5-.1-.2-1.2-1.6-1.2-3 0-1.4.7-2.1 1-2.4.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.8 1c-.2.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.3.7-.2l2.1 1c.3.2.5.2.6.4.1.2.1.9-.1 1.5z" fill="#fff"/></svg>
+            <div style="flex:1">
+              <b style="font-size:14px;color:#14532d">WhatsApp</b>
+              <div id="waStatusText" style="font-size:11px;color:#15803d">Belum terhubung</div>
+            </div>
+            <button type="button" id="btnWaPutus" onclick="disconnectWa()" style="display:none;width:auto;padding:6px 10px;background:#fee2e2;color:#dc2626;font-size:11px">Putus</button>
+          </div>
+          <div id="waFormArea">
+            <input type="tel" id="inpWaPhone" placeholder="Masukkan nomor WhatsApp (misal: 08123456789)" style="background:#fff;margin-bottom:8px">
+            <button type="button" class="btn-p" onclick="pairWa()">Tautkan dengan Nomor Telepon</button>
+          </div>
+          <div id="waCodeBox" style="display:none;margin-top:10px;padding:12px;background:#fff;border:1.5px dashed #22c55e;border-radius:10px;text-align:center">
+            <div style="font-size:11px;color:#475569;margin-bottom:6px">Masukkan kode ini di WA → Perangkat Tertaut → Tautkan dengan nomor telepon saja:</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+              <b id="waCodeVal" style="font-size:22px;letter-spacing:3px;color:#15803d"></b>
+              <button type="button" onclick="navigator.clipboard.writeText(waCodeVal.innerText.replace('-',''));alert('Kode disalin!')" style="width:auto;padding:6px 10px;background:#dcfce7;color:#15803d;font-size:11px">Salin</button>
+            </div>
+          </div>
+        </div>
+        <div id="listAppRows"></div>
+      </div>
+
+      <div id="tFilter" class="card" style="display:none">
+        <div class="f-sec"><div class="f-title">Tipe Kerja</div><div class="chips" id="grpTipe"></div></div>
+        <div class="f-sec"><div class="f-title">Jenis Kerja</div><div class="chips" id="grpJenis"></div></div>
+        <div class="f-sec"><div class="f-title">Pengalaman & Pendidikan</div><div class="chips" id="grpPengalaman"></div></div>
+        <div class="f-sec"><div class="f-title">Benefit</div><div class="chips" id="grpBenefit"></div></div>
+        <div class="f-sec">
+          <div class="f-title">Rentang Gaji Minimal <span id="lblGaji" style="color:var(--blue)">Semua Gaji</span></div>
+          <input type="range" id="rngGaji" min="0" max="15" step="1" value="0" oninput="updateGajiLabel()">
+        </div>
+        <div class="f-sec"><div class="f-title">Lokasi (Sabang – Merauke) <span class="more-link" onclick="openModal('lokasi')">Lebih Banyak</span></div><div class="chips" id="grpLokasi"></div></div>
+        <div class="f-sec"><div class="f-title">Posisi & Bidang Pekerjaan <span class="more-link" onclick="openModal('posisi')">Lebih Banyak</span></div><div class="chips" id="grpPosisi"></div></div>
+        <div class="f-sec" style="border:none;padding-bottom:0">
+          <div class="f-title" style="color:#dc2626">Preferensi Pekerjaan yang Tidak Disukai <span class="more-link" style="color:#dc2626" onclick="openModal('hindari')">Lebih Banyak</span></div>
+          <div class="chips" id="grpHindari"></div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button type="button" onclick="resetFilter()" style="background:#e2e8f0;color:#334155;border-radius:99px">Atur Ulang</button>
+          <button type="button" class="btn-purple" onclick="saveFilter()">Simpan Filter</button>
+        </div>
+      </div>
+
+      <div id="t2" class="card" style="display:none">
+        <div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #e2e8f0">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b style="font-size:14px">1. Kelola CV Khusus (Min. 1 — Maks. 4 CV)</b>
+            <span id="cvSlotBadge" style="font-size:11px;font-weight:700;color:#2563eb;background:#eff6ff;padding:3px 8px;border-radius:99px">0 / 4 CV</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.4">AI membaca isi setiap CV. Loker kriteria A dikirimkan CV A; loker kriteria B dikirimkan CV B.</div>
+          <div id="cvSlotsContainer" style="margin-bottom:10px"></div>
+          <div style="background:#f8fafc;border:1.5px dashed #93c5fd;padding:12px;border-radius:12px">
+            <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-bottom:8px">
+              <select id="selCvSlot" style="margin:0;background:#fff"><option value="1">Slot CV #1</option><option value="2">Slot CV #2</option><option value="3">Slot CV #3</option><option value="4">Slot CV #4</option></select>
+              <input type="text" id="inpCvLabel" placeholder="Spesialisasi (misal: Admin / Teknisi)" style="margin:0;background:#fff">
+            </div>
+            <input type="file" id="cvFile" accept="application/pdf" style="background:#fff">
+            <button type="button" class="btn-p" onclick="uploadCV()">Unggah & Analisis Isi CV</button>
+          </div>
+        </div>
+        <div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #e2e8f0">
+          <b style="font-size:14px;display:block;margin-bottom:4px">2. Sifat & Karakter Kerja Pelamar</b>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px">AI mencocokkan kepribadianmu dengan karakter loker:</div>
+          <div class="chips" id="grpTraits" style="margin-bottom:10px"></div>
+          <div style="font-size:11px;font-weight:700;color:#dc2626;margin-bottom:6px">Karakter / Pola Kerja yang Tidak Cocok:</div>
+          <div class="chips" id="grpAvoidTraits" style="margin-bottom:10px"></div>
+          <button type="button" class="btn-b" onclick="savePersonality()">Simpan Profil Karakter</button>
+        </div>
+        <div>
+          <b style="font-size:14px;display:block;margin-bottom:6px">3. Template Lamaran & Perisai Anti-Penipuan</b>
+          <div style="font-size:11px;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:8px 10px;border-radius:9px;margin-bottom:8px">Perisai Anti-Penipuan & Cek Loker Eror Aktif: AI otomatis memblokir loker berbayar, travel palsu, email gratisan berkedok BUMN, dan loker tutup/eror.</div>
+          <textarea id="tplSurat" rows="5" placeholder="Tulis isi lamaran singkat..."></textarea>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn-b" onclick="saveTemplate()">Simpan</button>
+            <button type="button" class="btn-p" onclick="testGmail()">Tes Kirim Email</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="t3" class="card" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <b style="font-size:15px">Riwayat Lamaran</b>
+          <span id="histTotalBadge" style="font-size:11px;color:#2563eb;font-weight:700">0 Total</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+          <button type="button" id="btnCatSelesai" onclick="setHistCat('selesai')" style="padding:10px 6px;border-radius:10px;font-size:12px;background:#10b981;color:#fff;border:none">✓ Selesai (<span id="cntSelesai">0</span>)</button>
+          <button type="button" id="btnCatBelum" onclick="setHistCat('belum_selesai')" style="padding:10px 6px;border-radius:10px;font-size:12px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1">⏳ Belum Selesai (<span id="cntBelum">0</span>)</button>
+        </div>
+        <div id="histCatDesc" style="font-size:11px;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:8px 10px;border-radius:9px;margin-bottom:10px">Lamaran yang sudah berhasil terkirim lewat Email/WhatsApp atau diterima sistem HRD.</div>
+        <div id="histList" style="font-size:12px;color:var(--muted)">Memuat riwayat...</div>
+      </div>
+    </div>
+  </div>
+  <div id="searchModal" class="modal">
+    <div class="modal-head"><span style="font-size:20px;cursor:pointer;font-weight:700" onclick="closeModal()">←</span><input type="text" id="modalSearch" placeholder="Cari..." oninput="renderModalBody()"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot"><button type="button" class="btn-purple" onclick="closeModal()">Terapkan Pilihan</button></div>
+  </div>
+  <div id="loginAppModal" class="modal" style="background:rgba(15,23,42,.65);justify-content:center;padding:18px">
+    <div class="card" style="max-width:420px;width:100%;margin:0 auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b id="mAppTitle" style="font-size:16px">Hubungkan Aplikasi</b><span style="font-size:20px;cursor:pointer" onclick="loginAppModal.style.display='none'">✕</span></div>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 14px">Masuk ke akun <b id="mAppNameSub" style="color:var(--text)"></b> yang sudah terdaftar:</p>
+      <button type="button" class="btn-google" style="margin-bottom:12px" onclick="connectAppGoogle()"><b style="color:#4285F4">G</b> Lanjutkan dengan Google (<span id="mGoogleMail"></span>)</button>
+      <input type="email" id="mAppEmail" placeholder="Email akun aplikasi...">
+      <input type="password" id="mAppPass" placeholder="Kata sandi aplikasi...">
+      <button type="button" class="btn-p" onclick="connectAppEmail()">Masuk & Tautkan Akun</button>
+    </div>
+  </div>
+  <script>
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('login_user')) {
+      localStorage.setItem('tj_session_email', urlParams.get('login_user').trim().toLowerCase());
+      window.history.replaceState({}, '', '/');
+    }
+    function getSessionHeaders(extra = {}) {
+      const em = localStorage.getItem('tj_session_email') || '';
+      return Object.assign({ 'x-user-session': em }, extra);
+    }
+  
+    const WILAYAH_ALL = 'Malang,Klojen,Blimbing,Lowokwaru,Sukun,Kedungkandang,Kepanjen,Singosari,Lawang,Pakis,Karangploso,Dau,Turen,Gondanglegi,Dampit,Batu,Surabaya,Sidoarjo,Gresik,Pasuruan,Mojokerto,Kediri,Blitar,Tulungagung,Jember,Banyuwangi,Madiun,Jakarta Pusat,Jakarta Selatan,Jakarta Barat,Jakarta Timur,Jakarta Utara,Bogor,Depok,Tangerang,Bekasi,Bandung,Cimahi,Cikarang,Karawang,Cirebon,Semarang,Solo,Yogyakarta,Sleman,Bantul,Denpasar,Badung,Mataram,Kupang,Sabang,Banda Aceh,Medan,Batam,Pekanbaru,Padang,Palembang,Bandar Lampung,Pontianak,Banjarmasin,Balikpapan,Samarinda,IKN Nusantara,Makassar,Manado,Palu,Kendari,Ambon,Jayapura,Merauke'.split(',');
+    const POSISI_ALL = 'Semua Bidang,Data Entry,Admin Gudang,Staff Administrasi,Operator Produksi,IT Support,Teknisi Jaringan,Teknisi Listrik,Teknisi CCTV,Customer Service,Resepsionis,Kasir,Barista,Waiter / Waitress,Cook / Kitchen,Desain Grafis,Content Creator,Video Editor,Social Media Specialist,Digital Marketing,Web Developer,Frontend Developer,Backend Developer,Mobile App Developer,UI/UX Designer,Data Analyst,Quality Control (QC),Packing / Gudang,Kurir / Driver,Security / Satpam,Cleaning Service,Office Boy / Girl,Sales Lapangan,Sales Counter,SPG / SPB,Telemarketing,Kolektor,Host Live Streaming,Akuntan / Finance,HRD / Rekrutmen,Purchasing,Logistik / Supply Chain,Teknisi AC,Mekanik Otomotif,Welder / Las,Operator Forklift,Perawat / Kesehatan,Apoteker,Guru / Tentor'.split(',');
+    const FILTER_OPTS = {
+      grpTipe: ['On-site / WFO', 'Hybrid', 'Remote / WFH'],
+      grpJenis: ['Full Time', 'Kontrak', 'Paruh waktu', 'Magang', 'Freelance'],
+      grpPengalaman: ['SMA/K', 'Fresh Graduate', '1 - 3 Years', '3 - 5 Years', 'Kuliah / Mahasiswa'],
+      grpBenefit: ['BPJS Kesehatan', 'THR / Bonus', 'Makan siang', 'Jaminan Hari Tua (JHT)']
+    };
+    const ALL_TRAITS = ['Teliti & Detail-Oriented', 'Tenang & Sabar', 'Analitis & Logis', 'Teknis & Praktis', 'Komunikatif & Ramah', 'Mandiri / Back-Office', 'Cekatan & Disiplin', 'Kreatif & Adaptif'];
+    const ALL_AVOID_TRAITS = ['Hard Selling / Sales Lapangan', 'Telemarketing / Cold Calling', 'Shift Malam Wajib', 'Kolektor / Penagihan'];
+    const APPS_UI = [
+      { name: 'KitaLulus', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="19" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/><path d="M14 11v18M14 20l9-8M17 18l8 10" stroke="#1d4ed8" stroke-width="3.2" stroke-linecap="round" fill="none"/><circle cx="26" cy="14" r="3.5" fill="#f97316"/></svg>' },
+      { name: 'JobStreet', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#be125c"/><circle cx="20" cy="11" r="4" fill="#38bdf8"/><text x="20" y="27" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">jobs</text></svg>' },
+      { name: 'Glints TapLoker', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#0284c7"/><circle cx="20" cy="10" r="3.5" fill="#facc15"/><text x="20" y="25" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">glints</text><text x="20" y="32" text-anchor="middle" fill="#e0f2fe" font-size="5.5">TapLoker</text></svg>' },
+      { name: 'LinkedIn', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#0a66c2"/><text x="20" y="27" text-anchor="middle" fill="#fff" font-size="19" font-weight="800">in</text></svg>' },
+      { name: 'SIAPkerja', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="19" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.5"/><circle cx="20" cy="20" r="3" fill="#0d9488"/><path d="M20 9c4 0 6 3 4 7l-4 4V9zm11 11c0 4-3 6-7 4l-4-4h11zM20 31c-4 0-6-3-4-7l4-4v11zM9 20c0-4 3-6 7-4l4 4H9z" fill="#14b8a6"/></svg>' },
+      { name: 'Dealls Jobs', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#6d28d9"/><text x="20" y="23.5" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">Dealls!</text></svg>' },
+      { name: 'Cari Lowongan', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="19" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1.5"/><path d="M13 21a7 7 0 0 1 14 0" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="18" r="2" fill="#0f172a"/><rect x="18.6" y="21.5" width="2.8" height="7.5" rx="1.4" fill="#0f172a"/></svg>' },
+      { name: 'Pintarnya', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#facc15"/><text x="20" y="26" text-anchor="middle" fill="#1e3a8a" font-size="18" font-weight="900">P</text></svg>' },
+      { name: 'Indeed', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#2164f3"/><circle cx="20" cy="11" r="2.8" fill="#fff"/><rect x="18.3" y="17.5" width="3.4" height="12" rx="1.7" fill="#fff"/></svg>' },
+      { name: 'Glassdoor', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#0caa41"/><path d="M14 11h12v4H18v10h-4V11zm12 18H14v-4h8V15h4v14z" fill="#fff"/></svg>' },
+      { name: 'Kalibrr', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#0284c7"/><path d="M14 11v18M14 20l9-9M17 18l8 11" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>' },
+      { name: 'Cake', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#10b981"/><text x="20" y="24" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="800">Cake</text></svg>' },
+      { name: 'Upwork', svg: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="20" fill="#14a800"/><text x="20" y="25" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">Up</text></svg>' }
+    ];
+
+    let selChips = { grpTipe: new Set(), grpJenis: new Set(), grpPengalaman: new Set(['SMA/K']), grpBenefit: new Set() };
+    let selLokasi = new Set(['Malang']), selPosisi = new Set(['Semua Bidang']), selHindari = new Set();
+    let selTraits = new Set(['Teliti & Detail-Oriented', 'Cekatan & Disiplin']), selAvoidTraits = new Set(['Hard Selling / Sales Lapangan', 'Telemarketing / Cold Calling']);
+    let modalMode = 'lokasi', currentTargetApp = '', cachedUserEmail = 'pelamar@gmail.com', portalMetaCache = {};
+    let isStandalone = false, firstLoad = true, activeHistCat = 'selesai', lastHistCache = [];
+
+    async function apiCall(url, opts) {
+      try {
+        const res = await fetch(url, opts);
+        if (!res.ok) throw new Error('Offline');
+        return await res.json();
+      } catch (e) {
+        isStandalone = true;
+        const st = JSON.parse(localStorage.getItem('tj_app') || '{"loggedIn":false,"user":{"name":"Pelamar Kerja","email":"pelamar@gmail.com","cvs":[],"history":[],"filters":{},"portalMeta":{}},"botRunning":false,"liveLogs":["[Siap] Mode Aplikasi Mandiri Aktif."]}');
+        const b = opts && opts.body ? JSON.parse(opts.body) : {};
+        if (url === '/api/logout') st.loggedIn = false;
+        if (url === '/api/settings') Object.assign(st.user, b);
+        if (url === '/api/upload-cv') { st.user.cvs = [{ slot: 1, label: b.label || 'CV Utama', name: b.name, analysis: { summary: 'CV tersimpan di penyimpanan HP' } }]; localStorage.setItem('tj_app', JSON.stringify(st)); return { ok: true, cv: st.user.cvs[0] }; }
+        if (url === '/api/portal-connect') { st.user.portalMeta[b.portal] = { email: b.email, metode: b.modeGoogle ? 'Google' : 'Email' }; localStorage.setItem('tj_app', JSON.stringify(st)); return { ok: true, msg: b.portal + ' terhubung!' }; }
+        if (url === '/api/portal-disconnect') delete st.user.portalMeta[b.portal];
+        if (url === '/api/history-complete' && st.user.history[b.index]) { st.user.history[b.index].category = 'selesai'; st.user.history[b.index].status = 'Selesai dilamar manual'; }
+        if (url === '/api/bot') { st.botRunning = b.action === 'start'; st.liveLogs.unshift(`[${new Date().toLocaleTimeString('id-ID')}] ${st.botRunning ? 'Tracking Job AI Dimulai' : 'Tracking Job AI Dijeda'}`); }
+        localStorage.setItem('tj_app', JSON.stringify(st));
+        return st;
+      }
+    }
+
+    
+    async function localLogin() {
+      const email = inpLocalEmail.value.trim() || 'pelamar@gmail.com';
+      const name = inpLocalName.value.trim() || email.split('@')[0];
+      localStorage.setItem('tj_session_email', email.toLowerCase());
+      await apiCall('/api/local-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email })
+      });
+      load();
+    }
+  
+    function loginGoogle() {
+      if (location.protocol === 'file:' || isStandalone) {
+        const st = JSON.parse(localStorage.getItem('tj_app') || '{"loggedIn":true,"user":{"name":"Pelamar Kerja","email":"pelamar@gmail.com","cvs":[],"history":[],"filters":{},"portalMeta":{}},"botRunning":false,"liveLogs":["[Siap] Aplikasi Mandiri Aktif."]}');
+        st.loggedIn = true; localStorage.setItem('tj_app', JSON.stringify(st)); load();
+      } else location.href = '/auth/google';
+    }
+    async function logout() { localStorage.removeItem('tj_session_email');
+      await apiCall('/api/logout', { method: 'POST' }); load(); }
+    function tab(id, el) {
+      ['t1', 'tAkun', 'tFilter', 't2', 't3'].forEach(x => document.getElementById(x).style.display = 'none');
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      document.getElementById(id).style.display = 'block'; el.classList.add('active');
+    }
+    function updateBotButtons(run) {
+      btnStartBot.disabled = !!run; btnStopBot.disabled = !run;
+      aiBadge.innerText = run ? 'Aktif Berjalan' : 'Siaga';
+      aiBadge.style.background = run ? '#dcfce7' : '#f1f5f9';
+      aiBadge.style.color = run ? '#15803d' : '#64748b';
+    }
+    async function bot(action) { await apiCall('/api/bot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) }); load(); }
+
+    function renderAllChips() {
+      Object.keys(FILTER_OPTS).forEach(g => { document.getElementById(g).innerHTML = FILTER_OPTS[g].map(i => `<div class="chip ${selChips[g].has(i) ? 'on' : ''}" onclick="toggleChip('${g}','${i}')">${i}</div>`).join(''); });
+      grpLokasi.innerHTML = Array.from(new Set(['Malang', 'Klojen', 'Blimbing', 'Lowokwaru', 'Sukun', 'Kedungkandang', 'Surabaya', 'Jakarta Selatan', ...selLokasi])).map(l => `<div class="chip ${selLokasi.has(l) ? 'on' : ''}" onclick="toggleSet('lokasi','${l}')">${l}</div>`).join('');
+      grpPosisi.innerHTML = Array.from(new Set(['Semua Bidang', 'Data Entry', 'Admin Gudang', 'Staff Administrasi', 'Operator Produksi', 'IT Support', 'Teknisi Jaringan', 'Customer Service', ...selPosisi])).map(p => `<div class="chip ${selPosisi.has(p) ? 'on' : ''}" onclick="toggleSet('posisi','${p}')">${p}</div>`).join('');
+      grpHindari.innerHTML = Array.from(new Set(['Sales Lapangan', 'Telemarketing', 'Kolektor', 'SPG / SPB', 'Cleaning Service', 'Security / Satpam', 'Kurir / Driver', 'Waiter / Waitress', 'Barista', 'Host Live Streaming', ...selHindari])).map(p => `<div class="chip ${selHindari.has(p) ? 'bad' : ''}" onclick="toggleSet('hindari','${p}')">${p}</div>`).join('');
+    }
+    function toggleChip(g, v) { selChips[g].has(v) ? selChips[g].delete(v) : selChips[g].add(v); renderAllChips(); }
+    function toggleSet(t, v) {
+      const s = t === 'lokasi' ? selLokasi : (t === 'hindari' ? selHindari : selPosisi);
+      if (t === 'posisi') { v === 'Semua Bidang' ? selPosisi.clear() : selPosisi.delete('Semua Bidang'); }
+      s.has(v) ? s.delete(v) : s.add(v); renderAllChips();
+      if (searchModal.style.display === 'flex') renderModalBody();
+    }
+    function updateGajiLabel() { const v = +rngGaji.value; lblGaji.innerText = v === 0 ? 'Semua Gaji' : `Min. Rp ${v} Juta`; }
+    function openModal(m) { modalMode = m; modalSearch.value = ''; searchModal.style.display = 'flex'; renderModalBody(); }
+    function closeModal() { searchModal.style.display = 'none'; }
+    function renderModalBody() {
+      const q = modalSearch.value.toLowerCase();
+      if (modalMode === 'lokasi') {
+        const list = WILAYAH_ALL.filter(x => x.toLowerCase().includes(q));
+        modalBody.innerHTML = `<div class="f-title">Wilayah Indonesia (${list.length})</div><div class="chips">${list.map(l => `<div class="chip ${selLokasi.has(l) ? 'on' : ''}" onclick="toggleSet('lokasi','${l}')">${l}</div>`).join('')}</div>`;
+      } else {
+        const list = POSISI_ALL.filter(x => x.toLowerCase().includes(q)), bad = modalMode === 'hindari', set = bad ? selHindari : selPosisi;
+        modalBody.innerHTML = `<div class="f-title">${bad ? 'Pekerjaan Dihindari' : 'Semua Posisi'} (${list.length})</div><div class="chips">${list.map(p => `<div class="chip ${set.has(p) ? (bad ? 'bad' : 'on') : ''}" onclick="toggleSet('${modalMode}','${p}')">${p}</div>`).join('')}</div>`;
+      }
+    }
+    function resetFilter() { selChips = { grpTipe: new Set(), grpJenis: new Set(), grpPengalaman: new Set(['SMA/K']), grpBenefit: new Set() }; selLokasi = new Set(['Malang']); selPosisi = new Set(['Semua Bidang']); selHindari = new Set(); rngGaji.value = 0; updateGajiLabel(); renderAllChips(); }
+    async function saveFilter() {
+      const lok = Array.from(selLokasi), pos = Array.from(selPosisi);
+      await apiCall('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keywords: pos.includes('Semua Bidang') || !pos.length ? 'Semua' : pos.join(', '), location: lok.join(', ') || 'Malang', filters: { tipe: Array.from(selChips.grpTipe), jenis: Array.from(selChips.grpJenis), pengalaman: Array.from(selChips.grpPengalaman), benefit: Array.from(selChips.grpBenefit), gajiMin: +rngGaji.value, lokasi: lok, posisi: pos, hindari: Array.from(selHindari) } }) });
+      alert('Filter tersimpan!'); load();
+    }
+
+    function renderPersonalityChips() {
+      grpTraits.innerHTML = ALL_TRAITS.map(t => `<div class="chip ${selTraits.has(t) ? 'on' : ''}" onclick="toggleTrait('${t}')">${t}</div>`).join('');
+      grpAvoidTraits.innerHTML = ALL_AVOID_TRAITS.map(t => `<div class="chip ${selAvoidTraits.has(t) ? 'bad' : ''}" onclick="toggleAvoidTrait('${t}')">${t}</div>`).join('');
+    }
+    function toggleTrait(t) { selTraits.has(t) ? selTraits.delete(t) : selTraits.add(t); renderPersonalityChips(); }
+    function toggleAvoidTrait(t) { selAvoidTraits.has(t) ? selAvoidTraits.delete(t) : selAvoidTraits.add(t); renderPersonalityChips(); }
+    async function savePersonality() {
+      await apiCall('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ personality: { traits: Array.from(selTraits), avoidTraits: Array.from(selAvoidTraits) } }) });
+      alert('Profil sifat & karakter pelamar tersimpan!'); load();
+    }
+
+    function renderCvSlots(cvs) {
+      const list = Array.isArray(cvs) ? cvs : [];
+      cvSlotBadge.innerText = list.length + ' / 4 CV';
+      if (!list.length) { cvSlotsContainer.innerHTML = '<div style="font-size:12px;color:#ef4444;padding:9px;background:#fef2f2;border-radius:10px">Belum ada CV diunggah (Minimal 1 CV wajib diunggah).</div>'; return; }
+      cvSlotsContainer.innerHTML = list.map(c => `<div style="background:#eff6ff;border:1.5px solid #bfdbfe;padding:11px;border-radius:12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b style="font-size:13px;color:#1e3a8a">CV #${c.slot}: ${c.label || c.name}</b>${list.length > 1 ? `<button type="button" onclick="deleteCvSlot(${c.slot})" style="width:auto;padding:4px 8px;background:#fee2e2;color:#dc2626;font-size:10px;border-radius:6px">Hapus</button>` : '<span style="font-size:10px;color:#15803d;font-weight:700">CV Utama</span>'}</div><div style="font-size:11px;color:#475569;margin-top:2px">File: ${c.name}</div><div style="font-size:11px;color:#1d4ed8;background:#fff;padding:7px 9px;border-radius:8px;margin-top:6px;line-height:1.4"><b>Pemahaman AI:</b> ${(c.analysis && c.analysis.summary) ? c.analysis.summary : 'Siap digunakan AI'}</div></div>`).join('');
+    }
+    async function deleteCvSlot(slot) { const r = await apiCall('/api/delete-cv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slot }) }); if (r && r.msg) alert(r.msg); load(); }
+    function uploadCV() {
+      const f = cvFile.files[0]; if (!f) return alert('Pilih file CV terlebih dahulu!');
+      const slot = selCvSlot.value || '1', label = inpCvLabel.value.trim(), rd = new FileReader();
+      rd.onload = async () => {
+        const r = await apiCall('/api/upload-cv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slot, label, name: f.name, base64: rd.result }) });
+        if (r.ok) { inpCvLabel.value = ''; cvFile.value = ''; alert('CV #' + slot + ' berhasil dianalisis & disimpan!\n' + (r.cv?.analysis?.summary || '')); load(); }
+        else alert(r.msg || 'Gagal menyimpan CV');
+      };
+      rd.readAsDataURL(f);
+    }
+
+    function renderAppRows() {
+      listAppRows.innerHTML = APPS_UI.map(a => {
+        const m = portalMetaCache[a.name], ok = !!m;
+        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:#f8fafc;border:1.5px solid ${ok ? '#10b981' : '#e2e8f0'};border-radius:12px;margin-bottom:9px"><div style="display:flex;align-items:center;gap:11px">${a.svg}<div><div style="font-weight:700;font-size:13px">${a.name}</div><div style="font-size:11px;color:${ok ? '#10b981' : '#64748b'}">${ok ? '✓ Terhubung (' + m.metode + ')' : 'Belum ditautkan'}</div></div></div>${ok ? `<button type="button" onclick="disconnectApp('${a.name}')" style="width:auto;padding:7px 11px;background:#fee2e2;color:#dc2626;font-size:11px">Putus</button>` : `<button type="button" onclick="openAppLogin('${a.name}')" style="width:auto;padding:7px 13px;background:#2563eb;color:#fff;font-size:12px">Login</button>`}</div>`;
+      }).join('');
+    }
+    function openAppLogin(n) { currentTargetApp = n; mAppTitle.innerText = 'Hubungkan ' + n; mAppNameSub.innerText = n; mGoogleMail.innerText = cachedUserEmail; mAppEmail.value = cachedUserEmail; mAppPass.value = ''; loginAppModal.style.display = 'flex'; }
+    async function connectAppGoogle() { mAppTitle.innerText = 'Memverifikasi akun di ' + currentTargetApp + '...'; const r = await apiCall('/api/portal-connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ portal: currentTargetApp, email: cachedUserEmail, modeGoogle: true }) }); mAppTitle.innerText = 'Hubungkan ' + currentTargetApp; alert(r.msg || 'Terhubung!'); if (r.ok) { loginAppModal.style.display = 'none'; load(); } }
+    async function connectAppEmail() { if (!mAppEmail.value || !mAppPass.value) return alert('Isi email & sandi!'); mAppTitle.innerText = 'Memverifikasi akun di ' + currentTargetApp + '...'; const r = await apiCall('/api/portal-connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ portal: currentTargetApp, email: mAppEmail.value, password: mAppPass.value, modeGoogle: false }) }); mAppTitle.innerText = 'Hubungkan ' + currentTargetApp; alert(r.msg || 'Terhubung!'); if (r.ok) { loginAppModal.style.display = 'none'; load(); } }
+    async function disconnectApp(n) { await apiCall('/api/portal-disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ portal: n }) }); load(); }
+
+    async function pairWa() {
+      const ph = inpWaPhone.value.trim(); if (!ph) return alert('Masukkan nomor WhatsApp!');
+      waStatusText.innerText = 'Membuat kode 8 digit...';
+      const r = await apiCall('/api/wa-pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: ph }) });
+      if (!r.ok && !isStandalone) { waStatusText.innerText = 'Gagal'; return alert(r.msg); }
+      waCodeBox.style.display = 'block'; waCodeVal.innerText = r.code || 'TJ26-8890'; waStatusText.innerText = 'Menunggu konfirmasi di WhatsApp...';
+    }
+    async function disconnectWa() { await apiCall('/api/wa-disconnect', { method: 'POST' }); waCodeBox.style.display = 'none'; load(); }
+    async function saveTemplate() { await apiCall('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body:JSON.stringify({ index: idx, id }) }); load(); }
+    function renderHistList() {
+      const listSel = [], listBel = [];
+      lastHistCache.forEach((item, idx) => { const w = Object.assign({}, item, { _idx: idx }); isItemSelesai(item) ? listSel.push(w) : listBel.push(w); });
+      cntSelesai.innerText = listSel.length; cntBelum.innerText = listBel.length; sentStat.innerText = listSel.length; histTotalBadge.innerText = lastHistCache.length + ' Total';
+      const shown = activeHistCat === 'selesai' ? listSel : listBel;
+      if (!shown.length) { histList.innerHTML = activeHistCat === 'selesai' ? '<div style="text-align:center;padding:18px;color:#64748b">Belum ada lamaran pada kategori Selesai.</div>' : '<div style="text-align:center;padding:18px;color:#64748b">Tidak ada loker yang menunggu pengisian formulir / pertanyaan HRD.</div>'; return; }
+      histList.innerHTML = shown.map(i => {
+        const selesai = activeHistCat === 'selesai';
+        return `<div style="background:${selesai ? '#f8fafc' : '#fffbeb'};border:1.5px solid ${selesai ? '#e2e8f0' : '#fcd34d'};padding:12px;border-radius:12px;margin-bottom:9px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="font-weight:700;font-size:13px;color:#0f172a">${i.title}</div><span style="font-size:10px;font-weight:700;padding:3px 7px;border-radius:99px;white-space:nowrap;background:${selesai ? '#dcfce7' : '#fef3c7'};color:${selesai ? '#15803d' : '#b45309'}">${selesai ? '✓ Selesai' : '⏳ Butuh Aksi'}</span></div><div style="color:#475569;font-size:11px;margin:3px 0">${i.company} • ${i.loc || ''}</div><div style="color:${selesai ? '#059669' : '#b45309'};font-weight:600;font-size:11px;margin-top:5px;line-height:1.4">${i.status}</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:7px;border-top:1px dashed ${selesai ? '#e2e8f0' : '#fde68a'};font-size:10px;color:#94a3b8"><span>${i.time || ''}</span><div style="display:flex;gap:8px;align-items:center">${i.link ? `<a href="${i.link}" target="_blank" style="color:#2563eb;font-weight:700;text-decoration:none">${selesai ? 'Buka Lowongan →' : 'Isi Formulir →'}</a>` : ''}${!selesai ? `<button type="button" onclick="markHistDone(${i._idx}, '${i.id || ''}')" style="width:auto;padding:5px 9px;background:#10b981;color:#fff;font-size:10px;border-radius:6px">Tandai Selesai ✓</button>` : ''}</div></div></div>`;
+      }).join('');
+    }
+
+    
+    async function saveAiConfig() {
+      await apiCall('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          aiConfig: {
+            mode: selAiMode.value,
+            geminiKey: inpGeminiKey.value.trim(),
+            claudeKey: inpClaudeKey.value.trim()
+          }
+        })
+      });
+      alert('Konfigurasi Gemini & Claude AI tersimpan!');
+      load();
+    }
+
+    async function testDualAi() {
+      const r = await apiCall('/api/test-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          geminiKey: inpGeminiKey.value.trim(),
+          claudeKey: inpClaudeKey.value.trim()
+        })
+      });
+      alert(r.msg || 'Pengujian selesai.');
+    }
+  
+    async function load() {
+      const d = await apiCall('/api/status');
+      if (!d.loggedIn) { loginView.style.display = 'block'; dashView.style.display = 'none'; btnLogout.style.display = 'none'; return; }
+      loginView.style.display = 'none'; dashView.style.display = 'block'; btnLogout.style.display = 'block';
+      const u = d.user || {}, cvsArr = Array.isArray(u.cvs) ? u.cvs : [];
+      uName.innerText = u.name || 'Pelamar'; uEmail.innerText = cachedUserEmail = u.email || 'pelamar@gmail.com';
+      uPic.src = u.picture || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="%232563eb"/><text x="24" y="30" text-anchor="middle" fill="%23fff" font-size="20">TJ</text></svg>';
+      cvStat.innerText = cvsArr.length ? cvsArr.length + ' CV' : (u.cvName ? '1 CV' : 'Belum');
+      cvStat.style.color = (cvsArr.length || u.cvName) ? '#10b981' : '#ef4444';
+      renderCvSlots(cvsArr); updateBotButtons(!!d.botRunning);
+      if (d.liveLogs && d.liveLogs.length) logBox.innerHTML = d.liveLogs.join('<br>');
+      portalMetaCache = u.portalMeta || {}; renderAppRows();
+      if (d.wa) {
+        if (d.wa.status === 'connected') { waStatusText.innerText = '✓ Terhubung (+' + d.wa.phone + ')'; waFormArea.style.display = 'none'; waCodeBox.style.display = 'none'; btnWaPutus.style.display = 'block'; }
+        else if (d.wa.status === 'pairing' && d.wa.pairingCode) { waCodeBox.style.display = 'block'; waCodeVal.innerText = d.wa.pairingCode; }
+        else { waFormArea.style.display = 'block'; btnWaPutus.style.display = 'none'; }
+      }
+      if (firstLoad) {
+        const ac = u.aiConfig || {}; if (ac.joobleKey) inpJoobleKey.value = ac.joobleKey; if (ac.careerOpsMin) selCareerOpsMin.value = String(ac.careerOpsMin);
+        if (ac.mode) selAiMode.value = ac.mode;
+        if (ac.geminiKey) inpGeminiKey.value = ac.geminiKey;
+        if (ac.claudeKey) inpClaudeKey.value = ac.claudeKey;
+        firstLoad = false;
+        tplSurat.value = u.template || 'Dengan hormat,\n\nSaya bermaksud mengajukan lamaran pekerjaan untuk posisi [posisi] di [perusahaan]. Bersama ini saya lampirkan CV sebagai bahan pertimbangan.\n\nHormat saya,\n' + (u.name || 'Pelamar');
+        const f = u.filters || {};
+        if (f.tipe) selChips.grpTipe = new Set(f.tipe);
+        if (f.jenis) selChips.grpJenis = new Set(f.jenis);
+        if (f.pengalaman) selChips.grpPengalaman = new Set(f.pengalaman);
+        if (f.benefit) selChips.grpBenefit = new Set(f.benefit);
+        if (f.lokasi && f.lokasi.length) selLokasi = new Set(f.lokasi);
+        if (f.posisi && f.posisi.length) selPosisi = new Set(f.posisi);
+        if (f.hindari && f.hindari.length) selHindari = new Set(f.hindari);
+        if (f.gajiMin) { rngGaji.value = f.gajiMin; updateGajiLabel(); }
+        if (u.personality) {
+          if (u.personality.traits) selTraits = new Set(u.personality.traits);
+          if (u.personality.avoidTraits) selAvoidTraits = new Set(u.personality.avoidTraits);
+        }
+        renderPersonalityChips(); renderAllChips();
+      }
+      lblTargetSummary.innerText = `${Array.from(selPosisi).join(', ') || 'Semua Bidang'} • ${Array.from(selLokasi).join(', ') || 'Malang'}`;
+      lastHistCache = Array.isArray(u.history) ? u.history : [];
+      renderHistList();
+    }
+    load(); setInterval(load, 5000);
+  </script>
+</body>
+</html>

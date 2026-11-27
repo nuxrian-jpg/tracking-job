@@ -1,0 +1,8 @@
+node_modules/
+database.json
+database.backup.json
+wa_session/
+uploads/
+browser_profile/
+*.log
+.env
